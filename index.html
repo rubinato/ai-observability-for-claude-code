@@ -265,7 +265,7 @@ function add(s, e, L) {
     s.outHours.set(hr, (s.outHours.get(hr) || 0) + e.out)
     if (!ag) { ses.model = e.model; ses.out += e.out; ses.calls++ }
     const rec = ag || ses, run = e.agent_id || e.session_id  // context trend per run, never mixed across instances
-    if (ag) { inc(ag.models, e.model); ag.out += e.out; if (today) ag.outToday += e.out; if (ag.run !== run) { ag.run = run; ag.ctx = [] } }
+    if (ag) { ag.model = e.model; inc(ag.models, e.model); ag.out += e.out; if (today) ag.outToday += e.out; if (ag.run !== run) { ag.run = run; ag.ctx = [] } }
     rec.ctx.push(e.ctx); if (rec.ctx.length > 60) rec.ctx.shift()
     rec.peak = Math.max(rec.peak, e.ctx)
     const m = get(s.models, e.model, () => ({ calls: 0, out: 0, peak: 0, ctx: 0, t: 0, effort: '', by: new Map(), hours: new Map(), efforts: new Map() }))
@@ -491,9 +491,8 @@ function render() {
     const a = s.agents.get(name), runs = active.get(name)
     const st = runs.length ? (now - Math.max(...runs.map(r => r.last)) < 30 ? 'run' : 'wait') : age(a?.t)
     if (runs.length) state.set('A:' + name, st)
-    const top = a && [...a.models].sort((x, y) => y[1] - x[1])[0]
     return [node('A:' + name), name, runs.length ? `${st === 'wait' ? 'awaiting' : 'running'}${runs.length > 1 ? ' ×' + runs.length : ''}` : a?.t ? ago(a.t) : 'never', st,
-      a ? [['model', top ? short(top[0]) : '—'], ['ctx', a.ctx.length ? fmt(a.ctx.at(-1)) + trend(a.ctx) : '—'], ['out', `${fmt(a.outToday)} today · ${fmt(a.out)}`],
+      a ? [['model', a.model ? short(a.model) : '—'], ['ctx', a.ctx.length ? fmt(a.ctx.at(-1)) + trend(a.ctx) : '—'], ['out', `${fmt(a.outToday)} today · ${fmt(a.out)}`],
         ['runs', `${a.runsToday} today · ${a.runs}`], ['last', a.last || '—']] : [],
       a && bars(last(a.hours, 24, 3600))]
   }).sort((x, y) => (rank[x[3]] ?? 2) - (rank[y[3]] ?? 2) || (s.agents.get(y[1])?.t || 0) - (s.agents.get(x[1])?.t || 0))   // running, awaiting, then most recent
